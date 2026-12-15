@@ -1,0 +1,1791 @@
+/*
+ * How this app looks.
+ *
+ * The values live next door in `tokens.css` and `fonts.css`, which **Tellop owns and
+ * replaces whole** when the look-and-feel step is approved. Everything here reads them
+ * by name, so a new look is two files changing rather than a search through rules - and
+ * nothing here ever writes a colour, a radius, a shadow or a font family of its own.
+ *
+ * Every name ending in `-foreground` is what is legible *on* the name beside it. Use the
+ * pair; one half of it over some other colour is a pair of colours nobody checked.
+ *
+ * The imports have to be the first statements in the file: CSS puts `@import` before
+ * every rule, and a browser ignores one that comes later. `tokens.css` and `fonts.css`
+ * come first on purpose: they define the names everything below reads.
+ *
+ * ## The component kit reads the same names
+ *
+ * The pieces under `components/` are written in Tailwind's utility names - `bg-primary`,
+ * `text-muted-foreground`, `rounded-lg`. The `@theme` block below is the one place those
+ * names are joined to this app's own: `--color-primary: var(--primary)` and nothing else,
+ * so a piece of the kit is coloured by `tokens.css` exactly like a rule written by hand.
+ * There is no colour, no radius, no shadow and no font family anywhere in this file.
+ *
+ * `kit.css` beside this one is the kit's own sheet, copied in whole from the people who
+ * wrote the pieces - the open/closed states, the fade edges, the shimmer. It travels with
+ * the app so nothing has to be fetched for it, and it names none of this app's colours;
+ * every file it came from is written down in `components/PROVENANCE.json`.
+ *
+ * Two of the thirty-four names are deliberately NOT in that block under their own spelling -
+ * `--shadow` and `--radius` - and the reason is mechanical rather than stylistic. Measured:
+ * adding `--shadow: var(--shadow)` there puts `:root,:host{--shadow:var(--shadow)}` into the
+ * built stylesheet, after `tokens.css`'s real value and therefore winning over it, and a
+ * declaration that refers to itself is one CSS throws away. The shadow would silently stop
+ * existing everywhere. So both are read straight where a rule wants them -
+ * `box-shadow: var(--shadow)`, `border-radius: var(--radius)` - the way `--reading` and
+ * `--font-body` already are.
+ *
+ * That is about the two names themselves, and it is NOT the same as saying the kit's own
+ * `shadow-*` and `rounded-*` classes cannot reach this look. They can, and they do, because
+ * the names in the block are DIFFERENT names: `--shadow-sm` is not `--shadow`, so there is
+ * no self-reference and nothing is thrown away. The four small steps are pointed at this
+ * look's shadow, which is what makes a kit card carry the shadow the look chose without one
+ * line of the piece being edited. Measured in the built stylesheet: `.shadow-md` and every
+ * `shadow-sm` rule come out as `--tw-shadow: var(--shadow)`, where before the same build
+ * gave them a fixed grey of their own. `2xs` and `xs` are pointed the same way although no
+ * piece here uses one yet, so the day one does it inherits the look rather than a stranger's
+ * grey. `shadow-lg`, `shadow-xl` and up are deliberately left as they came:
+ * those are what a dialog or a menu floats on, and how far a thing floats above the page is
+ * about depth rather than about a look's own resting shadow. `shadow-(--shadow)` still works
+ * and still means the same thing; it is now the long way round for the small steps.
+ *
+ * The kit's corner sizes are derived from `--radius` under the `--radius-*` names, which
+ * collide with nothing - `xs` through `4xl`, multiples of the one chosen radius, so every
+ * `rounded-*` class in the kit is this look's corner too. A rule here that wants a smaller
+ * or a rounder corner than `var(--radius)` reads one of those steps by name -
+ * `var(--radius-xs)`, `var(--radius-4xl)` - rather than writing a size of its own, which is
+ * what keeps the sentence above true.
+ */
+
+@import "./tokens.css";
+@import "./fonts.css";
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "./kit.css";
+@import "./print.css";
+
+/*
+ * The dark half is used only when DESIGN.md records an explicit request.
+ * Its switch is pressed by the visitor, never selected by the operating system.
+ */
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * The join. Every right-hand side is a name `tokens.css` or `fonts.css` defines, so this
+ * block invents nothing - it only says which utility name reaches which of this app's own.
+ *
+ * The corner sizes are multiples of the one chosen radius rather than a subtraction, so a
+ * look that asked for square corners stays square at every size instead of going negative.
+ */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --radius-xs: calc(var(--radius) * 0.4);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  --shadow-2xs: var(--shadow);
+  --shadow-xs: var(--shadow);
+  --shadow-sm: var(--shadow);
+  --shadow-md: var(--shadow);
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-display);
+}
+
+/*
+ * The starting styles, and why they are inside a layer.
+ *
+ * Everything below is what this app looks like before anybody writes a line of their own:
+ * the page, the headings, the form, the five bands. It sits in `@layer base` so that a
+ * utility class always wins over it - which is the whole reason the component kit works.
+ *
+ * A rule written OUTSIDE a layer beats every layer, so an unlayered `button { ... }` here
+ * would quietly override the kit's own Button on every screen and nothing would report it:
+ * the colours would still be this app's, and the shape, the size and the hover would not be
+ * the kit's. That is the trap this block exists to close.
+ *
+ * So: starting styles go in here. Anything a screen wants differently is a utility class or
+ * a rule of its own, and it wins.
+ *
+ * The first rule is the one default the kit is written against. A border utility with no
+ * colour of its own draws in the current text colour, which is never what a card's divider
+ * means; this is what makes it draw in `--border` instead.
+ */
+@layer base {
+  * {
+    box-sizing: border-box;
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    margin: 0;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-body);
+    font-size: var(--reading);
+    line-height: 1.55;
+  }
+
+  /*
+   * The starting page's own shape, and why it is a class rather than `body` and
+   * `main`.
+   *
+   * The narrow centred column below is what the notes demo this template ships
+   * wants. It is NOT what a screen wants, and `body` and `main` are every screen:
+   * a layer rule is beaten only by a utility somebody wrote, and `flex-1` writes
+   * `flex`, not `max-width`, while nothing writes a margin or a padding for you.
+   *
+   * Measured 2026-09-02 on a real project set up from this template, with a real
+   * look emitted into it, at 1280x800. The look step draws a person one full-width
+   * page of their own app - top bar flush to the edge, content filling what is
+   * left. Drawing that same page's markup here, `main` came out 372.8 x 505.6
+   * with `max-width: 640px` and `margin: 0 433.6px` instead of 1280 x 747; and an
+   * ordinary sidebar layout - an `<aside>` beside `<main class="flex flex-1 ...">`
+   * - put `main` at 640px with two 188px gutters of empty page around it, the
+   * whole app floating 48px below the top of the window on `body`'s padding.
+   *
+   * So the shape moved onto the page that wants it. `max-width` is the column
+   * plus its own gutters because everything here is `border-box`, which is what
+   * makes the demo land pixel for pixel where it did before.
+   *
+   * This is the same trap the `button`, `input` and `label` rules below were
+   * narrowed for. It reaches `body`, `main`, `form`, `h1` and `h2` too, and those
+   * five are what a screen is made of, so their shape lives on `.starting-page`
+   * and their colour, face and size stay here where every screen wants them.
+   */
+  .starting-page {
+    margin: 0 auto;
+    max-width: calc(40rem + 2.5rem);
+    padding: 3rem 1.25rem;
+  }
+
+  /*
+   * A heading's FACE is a starting style; its SPACING is the page's business.
+   *
+   * The face, the weight and the size stay here, so a bare `<h1>` on any screen
+   * is set in the look's display family rather than in the browser's own bold.
+   * The margins moved to the starting page for the reason `.starting-page` and
+   * the form rule above give: measured 2026-09-02, the look board draws its page
+   * head as `flex flex-col gap-1` around an `h1` and a line under it, and the
+   * same markup in the app came out 5.6px taller because a bare `h1` rule was
+   * still adding a bottom margin inside a flex column that had already said what
+   * the gap was. `h2`'s was 36px above every one of them.
+   */
+  h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    /* The weight that face was actually shipped at - never the browser's own bold,
+       which it would have to fake for a display face that ships one weight. */
+    font-weight: var(--display-weight);
+    font-size: 1.75rem;
+    letter-spacing: -0.01em;
+  }
+
+  h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    font-size: 1.1rem;
+  }
+
+  .starting-page h1 {
+    margin-bottom: 0.35rem;
+  }
+
+  .starting-page h2 {
+    margin: 2.25rem 0 0.75rem;
+  }
+
+  .tagline {
+    margin: 0;
+    color: var(--muted-foreground);
+  }
+
+  .notes {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .notes li {
+    padding: 0.7rem 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+    box-shadow: var(--shadow);
+    color: var(--card-foreground);
+  }
+
+  .notes li + li {
+    margin-top: 0.5rem;
+  }
+
+  .empty {
+    color: var(--muted-foreground);
+  }
+
+  /*
+   * The starting page's form, for the same reason `.starting-page` exists above.
+   * A bottom-aligned wrapping row is what the notes demo wants; it is not what
+   * every form a screen writes wants, and `<form>` is every form. Measured: a
+   * form written `flex flex-col gap-4` still came out `flex-wrap: wrap` and
+   * `align-items: flex-end`, because those two are not what `flex-col` sets.
+   */
+  .starting-page form {
+    margin-top: 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: flex-end;
+  }
+
+  /*
+   * `:not([data-slot])` on these three for the reason the `button` rule below
+   * spells out: a kit piece writes utilities only for what it means to set, so a
+   * base rule reaches straight through for everything else. Measured 2026-09-02
+   * on a page holding one of every kit piece, before the scoping: the kit's own
+   * Input carried this rule's `margin-top` (4px) and its focus rule's outline
+   * width and offset (2px each, drawn by nobody only because the piece says
+   * `outline-none`); the kit's Label was `flex: 1 1 256px` and painted in
+   * `--muted-foreground` where it means to inherit the page's ink.
+   */
+  /* Only the notes demo needs a growing label in its wrapping form row.
+   * A plain label in a screen's column form must keep its content height. */
+  .starting-page > form > label:not([data-slot]) {
+    display: block;
+    flex: 1 1 16rem;
+    font-size: 0.85rem;
+    color: var(--muted-foreground);
+  }
+
+  input:not([data-slot]) {
+    margin-top: 0.25rem;
+    width: 100%;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid var(--input);
+    border-radius: var(--radius);
+    background: var(--card);
+    color: var(--foreground);
+    font: inherit;
+  }
+
+  input:not([data-slot]):focus-visible,
+  button:not([data-slot]):not([class*="rounded-"]):not([class*="bg-"]):not([class*="text-"]):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  .secondary {
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+  }
+
+  .panel {
+    background: var(--popover);
+    color: var(--popover-foreground);
+  }
+
+  .side {
+    background: var(--sidebar);
+    color: var(--sidebar-foreground);
+    border-right: 1px solid var(--sidebar-border);
+  }
+
+  .side .current {
+    background: var(--sidebar-primary);
+    color: var(--sidebar-primary-foreground);
+  }
+
+  .side a:hover {
+    background: var(--sidebar-accent);
+    color: var(--sidebar-accent-foreground);
+  }
+
+  .side a:focus-visible {
+    outline: 2px solid var(--sidebar-ring);
+  }
+
+  .quiet {
+    background: var(--muted);
+  }
+
+  /*
+   * The five bands are MARKS, never words.
+   *
+   * They are held to the floor a shape has to clear against a surface, which is
+   * lower than the floor words have to clear - so painting a caption in one is
+   * asking a colour to do a job it was never checked for. Measured: a band that
+   * cleared its surface as a mark came back at 2.57 against a panel, well under
+   * what words need. Fill with them; label beside them in `--foreground`.
+   */
+  .figure .one { background: var(--chart-1); }
+  .figure .two { background: var(--chart-2); }
+  .figure .three { background: var(--chart-3); }
+  .figure .four { background: var(--chart-4); }
+  .figure .five { background: var(--chart-5); }
+
+  .figure li {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    color: var(--foreground);
+  }
+
+  .figure span {
+    width: 0.9rem;
+    height: 0.9rem;
+    border-radius: var(--radius-xs);
+  }
+
+  /*
+   * A plain `<button>` that nobody styled. The kit's own Button is the one to reach for -
+   * this is what the browser's grey rectangle becomes until then.
+   *
+   * `:not([data-slot])` is what holds it to that, and it was measured rather than
+   * guessed. The sentence that used to stand here - "a utility class or the kit's
+   * Button beats it from outside this layer" - is true only of a utility somebody
+   * WROTE, and the kit's quieter buttons deliberately write none: `variant="ghost"`
+   * names no background and no colour at all, because it means "take the surface you
+   * are on". So this rule reached straight through and painted every ghost button as a
+   * filled primary one, and an `outline` button - which names a background but no
+   * colour - came out with white words on a white face. The same went for every
+   * `Toggle`. Measured 2026-09-02 on the first page to use them: computed background
+   * `var(--primary)`, computed colour `var(--primary-foreground)`, on buttons whose
+   * class list carried the ghost variant correctly.
+   *
+   * Every piece of the kit marks itself with `data-slot`, so naming that is most of
+   * the fix, and a hand-written button keeps exactly the look it had.
+   *
+   * `data-slot` is not all of it, though, because two buttons in the kit are drawn by
+   * somebody else's code and carry no mark of ours. Measured 2026-09-02 with the first
+   * scoping alone in place: the month arrows on every calendar and date field - drawn
+   * by react-day-picker, styled by our own `buttonVariants({ variant: "ghost" })` -
+   * came out 28x28 filled `var(--primary)` with white marks in them, and the date
+   * field's clear cross came out 32x17.6 filled the same, inside a 16px slot. So the
+   * rule also stands aside for a button that carries any styling of its own: a class
+   * naming a corner, a background or an ink. A button nobody styled has none of those
+   * and keeps every line below; the three narrowings cost it nothing.
+   */
+  button:not([data-slot]):not([class*="rounded-"]):not([class*="bg-"]):not([class*="text-"]) {
+    padding: 0.55rem 1rem;
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  button:not([data-slot]):not([class*="rounded-"]):not([class*="bg-"]):not([class*="text-"])[disabled] {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  .problem {
+    flex: 1 0 100%;
+    margin: 0;
+    color: var(--destructive);
+    font-size: 0.9rem;
+  }
+
+  .problem strong {
+    padding: 0.1rem 0.4rem;
+    border-radius: var(--radius);
+    background: var(--destructive);
+    color: var(--destructive-foreground);
+  }
+
+  /*
+   * Calmer motion for people who turn it off.
+   *
+   * Every computer and phone lets a person ask for less movement on screen, and
+   * some people need it: a window that zooms in or a panel that slides across can
+   * make them feel unwell. The kit's windows, menus and pop-ups get their entrance
+   * from `tw-animate-css` (`animate-in`, `zoom-in-95`, `slide-in-from-top-2` and the
+   * rest), which moves them without asking; the side panel and the navigation
+   * menu's panels slide on a transition of their own. Only the shimmer in `kit.css`
+   * answers this question by itself.
+   *
+   * So for those people every entrance and exit keeps its fade and loses its
+   * movement: nothing slides, zooms or turns, and a window still visibly comes and
+   * goes at the moment it always did. The animation keeps running rather than being
+   * switched off, on purpose: a kit window waits for its closing animation to end
+   * before it leaves, and a fade that still ends is what keeps opening and closing
+   * exactly as reliable as before. A fade is not movement; it stays.
+   *
+   * `!important` is how a starting style reaches past a utility, and this is the
+   * only place this file uses it. Inside a layer it counts the other way round: an
+   * important rule in `base` beats even an important utility. That is the point - a
+   * person who asked for stillness asked for it on every screen.
+   *
+   * Two pieces still move: the drawer and the toast. Both are pulled by a finger
+   * and work out their own position as they go, so holding them still is a change
+   * to make in the screen that uses them, not a line here. Spinners and skeletons
+   * are each screen's own choice too: `motion-reduce:animate-none` stops one, as
+   * `loading.jsx` does, and words beside it keep saying what is happening. Never
+   * hide a thing here to stop it moving; stop the movement.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      --tw-enter-translate-x: 0 !important;
+      --tw-enter-translate-y: 0 !important;
+      --tw-enter-scale: 1 !important;
+      --tw-enter-rotate: 0 !important;
+      --tw-exit-translate-x: 0 !important;
+      --tw-exit-translate-y: 0 !important;
+      --tw-exit-scale: 1 !important;
+      --tw-exit-rotate: 0 !important;
+    }
+
+    /*
+     * The side panel and the navigation menu's panels rest where they open and
+     * only start a little to one side. Holding them at rest while they come and go
+     * leaves the fade they already carry.
+     */
+    [data-slot="sheet-content"]:is([data-starting-style], [data-ending-style]),
+    [data-slot="navigation-menu-content"]:is([data-starting-style], [data-ending-style]) {
+      translate: none !important;
+    }
+
+    /*
+     * The navigation menu's pop-up and the autocomplete list zoom on a transition
+     * of their own while they come and go. No kit piece rests at a size other than
+     * its own, so holding every coming and going at its size moves nothing at rest.
+     */
+    :is([data-starting-style], [data-ending-style]) {
+      scale: none !important;
+    }
+  }
+}
+
+/*
+ * The Money Stream page (`app/page.tsx` and the `app/stream-*.tsx` files).
+ *
+ * A river of time: a calm sheet of mist blue, white cards with wide soft
+ * corners, and one thing that moves, the channel of a stream that is running.
+ * Outside every layer on purpose, so these rules beat the kit's utilities for
+ * what they set; each one sets only surfaces, shapes, spacing and type, never
+ * a focus, disabled or invalid look, so the kit keeps those. Every colour,
+ * corner and shadow below reads a name from `tokens.css`: a pill is
+ * `calc(var(--radius) * 50)`, so a look with square corners stays square.
+ *
+ * The parts, in the order of this file: the page and its layout, the
+ * opening, the pieces every card shares, the contract's state and the publish
+ * steps, the wallet card, the form, the stream card with its channel, the
+ * list, and "How it works".
+ */
+
+/* ---- The page ---- */
+
+.stream-page {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  background: var(--background);
+}
+
+/*
+ * The mist: two wide, pale pools of the look's azure and aqua marks at the top
+ * of the page. The layer scrolls with the page, so a long page ends on the
+ * plain ground. A mark is a shape here, never words.
+ */
+.stream-page::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 42rem;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 60% 85% at 90% 0%, color-mix(in oklab, var(--chart-2) 20%, transparent), transparent 72%),
+    radial-gradient(ellipse 55% 75% at 6% 0%, color-mix(in oklab, var(--chart-1) 14%, transparent), transparent 72%);
+}
+
+.stream-shell {
+  margin: 0 auto;
+  max-width: 78rem;
+  padding: 3.5rem 2rem 5rem;
+}
+
+/*
+ * The layout. The working part (`stream-area.tsx`) writes five parts, flat:
+ * the opening, the band (the publish steps, only before publishing), the
+ * controls (the contract's state and the wallet), the flow (the example, or
+ * the form and the wallet's own streams) and "How it works".
+ * `data-layout` names which of three shapes shows.
+ *
+ * On a narrow screen the parts stand in one column, in the order they are
+ * written, which is the order a screen reader reads. While the example shows,
+ * the flow is written right after the opening, so a phone's first screen has
+ * a stream on it; once the wallet's own streams show, it is written after the
+ * controls, so the wallet comes before the form.
+ *
+ * From 64rem the parts stand on a grid of two columns, 5 to 7:
+ *  - unpublished: the opening beside the example, the band over the whole
+ *    width, then the controls beside "How it works";
+ *  - example: the opening and the controls on the left, one directly under
+ *    the other, and the example with "How it works" under it on the right;
+ *  - streams: the opening and the controls on the left, the form and the
+ *    wallet's streams on the right, "How it works" over the whole width at
+ *    the end. The controls stay in view while a long list scrolls.
+ */
+.stream-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.stream-intro {
+  grid-area: intro;
+  min-width: 0;
+}
+
+.stream-band {
+  grid-area: band;
+  min-width: 0;
+}
+
+.stream-controls {
+  grid-area: controls;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.stream-flow {
+  grid-area: flow;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.stream-how {
+  grid-area: how;
+  min-width: 0;
+}
+
+@media (min-width: 64rem) {
+  .stream-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: start;
+    gap: 2.5rem 3.5rem;
+  }
+
+  .stream-layout[data-layout="unpublished"] {
+    grid-template-areas:
+      "intro flow"
+      "band band"
+      "controls how";
+  }
+
+  /*
+   * The middle row takes what the example needs past the opening, so the
+   * controls follow the opening directly and "How it works" follows the
+   * example directly. The last row takes the rest, so a tall left side (the
+   * "test network was cleared" card over the wallet) opens no hole on the right.
+   */
+  .stream-layout[data-layout="example"] {
+    grid-template-areas:
+      "intro flow"
+      "controls flow"
+      "controls how";
+    grid-template-rows: auto auto 1fr;
+  }
+
+  /* The middle row takes whatever the list needs, so the opening and the controls stay together. */
+  .stream-layout[data-layout="streams"] {
+    grid-template-areas:
+      "intro flow"
+      "controls flow"
+      "how how";
+    grid-template-rows: auto 1fr auto;
+  }
+}
+
+/*
+ * Beside a long list the wallet stays in view, so the left side is never bare
+ * page. Only in a window tall enough to hold the whole wallet card: in a
+ * shorter one it scrolls with the page, and nothing of it is out of reach.
+ */
+@media (min-width: 64rem) and (min-height: 46rem) {
+  .stream-layout[data-layout="streams"] .stream-controls {
+    position: sticky;
+    top: 1.5rem;
+  }
+}
+
+/* ---- The opening ---- */
+
+.stream-opening {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+/* The test network's badge: a white pill with an aqua dot. */
+.stream-network {
+  height: 1.75rem;
+  gap: 0.5rem;
+  padding-inline: 0.75rem;
+  background: var(--card);
+  font-size: 0.8125rem;
+}
+
+.stream-network::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: calc(var(--radius) * 50);
+  background: var(--chart-2);
+}
+
+.stream-title {
+  margin: 0.25rem 0 0;
+  font-size: clamp(2.75rem, 1.9rem + 3.4vw, 4.25rem);
+  line-height: 1;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+/* Beside the example the name has the left column only: its size follows that column, so the name keeps one line. */
+@media (min-width: 64rem) {
+  .stream-title {
+    font-size: clamp(3.25rem, 0.25rem + 5.2vw, 4.25rem);
+  }
+}
+
+.stream-tagline {
+  max-width: 36rem;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+  font-weight: var(--display-weight);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.stream-lead {
+  max-width: 36rem;
+  margin: 0;
+  color: var(--muted-foreground);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+/* A small quiet line: the test-money line, a hint under a card. Its measure stays near 75 characters in a wide column. */
+.stream-fine {
+  max-width: 34rem;
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* A small heading keeps the face's own spacing and a little more air between its words: tight tracking is for the name and the counter only. */
+.stream-section-title {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.2;
+  letter-spacing: 0;
+  word-spacing: 0.06em;
+}
+
+/* ---- What every card on the page shares ---- */
+
+/* A card: more room than the kit's default, and less on a phone. */
+.stream-panel {
+  --card-spacing: 1.5rem;
+}
+
+.stream-panel-title {
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.25;
+  letter-spacing: 0;
+  word-spacing: 0.06em;
+}
+
+.stream-panel [data-slot="card-description"] {
+  max-width: 34rem;
+  line-height: 1.5;
+}
+
+/* Buttons and fields: pills with room for a thumb. */
+.stream-page [data-slot="button"] {
+  height: 2.5rem;
+  padding-inline: 1.125rem;
+  font-weight: 700;
+}
+
+/*
+ * The kit's outlined button (the one that carries its `border-border` class):
+ * white with a clear edge on this look, so that it reads apart from the
+ * mist-blue page under it. The edge is set only while the button is not
+ * focused, so the kit's own focus edge and ring show as they are.
+ */
+.stream-page [data-slot="button"][class~="border-border"] {
+  background: var(--card);
+}
+
+.stream-page [data-slot="button"][class~="border-border"]:not(:focus-visible) {
+  border-color: var(--input);
+}
+
+.stream-page [data-slot="button"][class~="border-border"]:hover {
+  background: var(--muted);
+}
+
+.stream-page [data-slot="input"],
+.stream-page [data-slot="native-select"] {
+  height: 2.5rem;
+  background: var(--card);
+}
+
+.stream-page [data-slot="input"] {
+  padding-inline: 1rem;
+}
+
+.stream-page [data-slot="native-select"] {
+  padding-left: 1rem;
+  padding-right: 2.25rem;
+}
+
+.stream-page [data-slot="field-label"] {
+  font-weight: 700;
+}
+
+/* A link in running words keeps a ring of its own for the keyboard. */
+.stream-page a:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: calc(var(--radius) * 0.2);
+}
+
+/* A notice: something to do before the next step, on the look's aqua tint. */
+.stream-notice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.875rem 1rem;
+  border-radius: var(--radius);
+  background: color-mix(in oklab, var(--accent) 60%, var(--card));
+  color: var(--accent-foreground);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.stream-notice p {
+  color: var(--accent-foreground);
+  font-size: 0.9375rem;
+}
+
+/* A notice that something could not be read: the same form, in the refusal's colour. */
+.stream-notice-problem {
+  background: color-mix(in oklab, var(--destructive) 9%, var(--card));
+}
+
+.stream-notice-problem p {
+  color: var(--destructive);
+}
+
+/*
+ * Small facts as quiet tiles: the wallet's address and its test XLM
+ * (`stream-tiles`), a stream's amounts (`stream-facts`). An amount never
+ * breaks in two. The wallet's tiles stand side by side while both fit, and
+ * one under the other when an amount is long.
+ */
+.stream-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.stream-tiles > div,
+.stream-facts > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.625rem 0.875rem;
+  border-radius: calc(var(--radius) * 0.7);
+  background: var(--muted);
+}
+
+.stream-tiles > div {
+  flex: 1 1 0;
+  min-width: max-content;
+}
+
+/* A fact with no value to show yet (the wallet's test XLM that could not be read) is not drawn as an empty tile. */
+.stream-tiles > div:has(dd:empty) {
+  display: none;
+}
+
+.stream-tiles dt,
+.stream-facts dt {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.stream-tiles dd,
+.stream-facts dd {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+/* How a wallet action ended: a mark and its words. */
+.stream-change {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+
+.stream-change-words {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.stream-change-words svg {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-top: 0.1875rem;
+}
+
+.stream-change-words[role="status"] svg {
+  color: var(--chart-2);
+}
+
+/* How opening a stream ended stands under the form on the page's own ground, so it gets a ground of its own: the notice's tint, or the refusal's. */
+.stream-flow > .stream-change {
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  background: color-mix(in oklab, var(--accent) 60%, var(--card));
+  color: var(--accent-foreground);
+}
+
+.stream-flow > .stream-change:has([role="alert"]) {
+  background: color-mix(in oklab, var(--destructive) 9%, var(--card));
+}
+
+/* ---- The contract's state, and the publish steps ---- */
+
+/* The contract's state in one line: a white pill with a dot. */
+.stream-state-line {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.375rem 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 50);
+  background: var(--card);
+  color: var(--card-foreground);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.stream-state-line::before {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: calc(var(--radius) * 50);
+  background: var(--chart-2);
+}
+
+/* Something is being read: the dot waits in slate. */
+.stream-state-line[data-stream-state="reading"]::before,
+.stream-state-reading::before {
+  background: var(--chart-5);
+}
+
+/* "Not published yet" and "the test network was cleared": a card on the aqua tint. */
+.stream-guide {
+  background: color-mix(in oklab, var(--accent) 34%, var(--card));
+}
+
+.stream-guide-words {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+/*
+ * The publish steps are written in reading order: the title and what is
+ * missing, the three steps, what to do after them. In the band, from 64rem,
+ * the steps stand on the right and the two pieces of words on the left, so no
+ * line runs over the whole width.
+ */
+.stream-guide-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.stream-guide-lead {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+@media (min-width: 64rem) {
+  .stream-band .stream-guide-body {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-areas:
+      "lead steps"
+      "after steps";
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    gap: 0.75rem 3.5rem;
+  }
+
+  .stream-band .stream-guide-lead {
+    grid-area: lead;
+  }
+
+  .stream-band .stream-guide-steps {
+    grid-area: steps;
+  }
+
+  /* What comes after the steps stands directly under what is missing, so the left side has no hole. */
+  .stream-band .stream-guide-after {
+    grid-area: after;
+    align-self: start;
+  }
+}
+
+/* The three steps, each with its number in an azure disc. */
+.stream-guide-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: stream-guide;
+}
+
+.stream-guide-steps > li {
+  position: relative;
+  min-height: 1.75rem;
+  padding-left: 2.5rem;
+  counter-increment: stream-guide;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.stream-guide-steps > li > p {
+  max-width: 35rem;
+}
+
+.stream-guide-steps > li::before {
+  content: counter(stream-guide);
+  position: absolute;
+  top: -0.0625rem;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: calc(var(--radius) * 50);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  font-weight: var(--display-weight);
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * The test money's address on a white tile of its own: its name, the
+ * address, the copy button, and the line that says how copying went. One
+ * under the other on a narrow screen; in the band, from 64rem, the button
+ * stands to the right of the name, over the address, so the tile is short
+ * and the address stays on one line.
+ */
+.stream-guide-address {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  column-gap: 1.25rem;
+  margin-top: 0.75rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--card-foreground);
+}
+
+.stream-guide-address > .stream-address {
+  margin-top: 0.25rem;
+}
+
+.stream-guide-address > [data-slot="button"] {
+  margin-top: 0.625rem;
+}
+
+/* The line stays on the page while it is empty, so that a screen reader hears it when it fills; it takes room only then. */
+.stream-guide-copied {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.stream-guide-copied:not(:empty) {
+  margin-top: 0.5rem;
+}
+
+@media (min-width: 64rem) {
+  .stream-band .stream-guide-address {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "name copy"
+      "address address"
+      "copied copied";
+    align-items: center;
+  }
+
+  .stream-band .stream-guide-address > .stream-fine {
+    grid-area: name;
+  }
+
+  .stream-band .stream-guide-address > .stream-address {
+    grid-area: address;
+  }
+
+  .stream-band .stream-guide-address > [data-slot="button"] {
+    grid-area: copy;
+    margin-top: 0;
+  }
+
+  .stream-band .stream-guide-copied {
+    grid-area: copied;
+  }
+}
+
+/* A whole address, for copying: it breaks anywhere, so it never runs past a phone's edge. */
+.stream-address {
+  margin: 0;
+  max-width: 100%;
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+/* ---- The wallet card ---- */
+
+.stream-wallet-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+}
+
+.stream-wallet-icon {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0.625rem;
+  border-radius: calc(var(--radius) * 50);
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.stream-wallet-words {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+/* The way to try the other side: set apart from the wallet's own facts by a hairline. */
+.stream-wallet-other {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+/* ---- The form ---- */
+
+/* The receiver's wallet over the whole width; from 36rem the total and the length stand side by side under it. */
+.stream-form-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+}
+
+@media (min-width: 36rem) {
+  .stream-form-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 1.5rem;
+  }
+
+  .stream-form-wide {
+    grid-column: 1 / -1;
+  }
+}
+
+.stream-form-count {
+  width: 7rem;
+}
+
+/* ---- One stream ---- */
+
+.stream-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.stream-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.stream-badges [data-slot="badge"] {
+  height: 1.5rem;
+  gap: 0.3125rem;
+  padding-inline: 0.5rem;
+}
+
+/*
+ * Where the stream stands: a dot before the word, in the colour of the
+ * stream's channel, so that a list reads by colour. Running is the filled
+ * azure pill with a light dot; ended carries deep water blue; stopped and
+ * emptied carry slate.
+ */
+.stream-standing::before {
+  content: "";
+  flex: none;
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: calc(var(--radius) * 50);
+  background: var(--chart-5);
+}
+
+.stream-card[data-standing="running"] .stream-standing::before {
+  background: var(--primary-foreground);
+}
+
+.stream-card[data-standing="ended"] .stream-standing::before {
+  background: var(--chart-3);
+}
+
+/*
+ * The card's own width, not the screen's, decides its shape: the same card is
+ * narrow on a phone and beside the wallet in a small window, and wide on a
+ * large screen. The `@container stream-card` rules below ask for that width.
+ */
+.stream-card-body {
+  container: stream-card / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/*
+ * The counter is the largest thing on the card, with every digit the same
+ * width, so the number does not shake as it counts. It is `--primary` on
+ * `--card`. The whole part is large and the decimals, the part that moves
+ * every second, are smaller beside it.
+ */
+.stream-counter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.stream-counter-label {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+.stream-counter-number {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.625rem;
+  margin: 0;
+  line-height: 1;
+}
+
+/* The number as one text, for a screen reader: out of sight, and still on the page. The eye reads the drawn one beside it. */
+.stream-counter-digits {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The face's own spacing, never tighter: Outfit's 4 has a long bar, and a row of tight 4s reads as a line struck through the number. */
+.stream-counter-drawn {
+  color: var(--primary);
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  font-weight: var(--display-weight);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.stream-counter-decimals {
+  font-size: 0.6em;
+}
+
+.stream-counter-unit {
+  color: var(--muted-foreground);
+  font-size: 1rem;
+}
+
+/* A stream that no longer runs rests: its counter is smaller, in ink when it ended and in the quiet colour when it was stopped or emptied. */
+.stream-card:not([data-standing="running"]) .stream-counter-drawn {
+  color: var(--foreground);
+  font-size: 1.875rem;
+}
+
+.stream-card[data-standing="stopped"] .stream-counter-drawn,
+.stream-card[data-standing="emptied"] .stream-counter-drawn {
+  color: var(--muted-foreground);
+}
+
+/*
+ * The channel: the stream between its two wallets, as one tall pill that
+ * fills as the seconds pass. Two of the kit's progress pieces draw it, one
+ * over the other: the first is the unlocked part of the total, the second,
+ * in deep water blue, the part the receiver already took.
+ *
+ * In a narrow card the sender and the receiver stand over the channel's two
+ * ends. In a wide card they stand at its two ends, in one row: sender,
+ * channel, receiver. The stream's length and the time left stand under the
+ * channel's ends in both.
+ */
+.stream-channel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "sender receiver"
+    "track track"
+    "times times";
+  gap: 0.5rem 1rem;
+}
+
+.stream-end {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.4;
+}
+
+.stream-end[data-end="sender"] {
+  grid-area: sender;
+}
+
+.stream-end[data-end="receiver"] {
+  grid-area: receiver;
+  align-items: flex-end;
+  text-align: right;
+}
+
+.stream-end-label {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+
+.stream-end-name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/*
+ * The channel's edge is drawn here, around both progress pieces, and never on
+ * their tracks: the kit's fill takes its track's whole height, so an edge on
+ * the track would leave the fill two pixels too tall, and a browser gives the
+ * keyboard a stop on any box whose content is taller than itself.
+ */
+.stream-track {
+  grid-area: track;
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 50);
+}
+
+.stream-times {
+  grid-area: times;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0;
+}
+
+.stream-times > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* The time left stands under the receiver's end. A stream that no longer runs has none, and its length keeps the left. */
+.stream-times > div + div {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.stream-times dt {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.stream-times dd {
+  margin: 0;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+/* The two ends take the same room in every card, so the channels of a list stand in one line. */
+@container stream-card (min-width: 36rem) {
+  .stream-channel {
+    grid-template-columns: 6rem minmax(0, 1fr) 6rem;
+    grid-template-areas:
+      "sender track receiver"
+      ". times .";
+    align-items: center;
+  }
+}
+
+.stream-bar [data-slot="progress-track"],
+.stream-bar-taken [data-slot="progress-track"] {
+  height: 2.5rem;
+}
+
+/* The empty channel carries three short marks, at each quarter of the stream's length, like a ruler of time. */
+.stream-bar [data-slot="progress-track"] {
+  background:
+    linear-gradient(var(--input), var(--input)) 25% 50% / 1px 36% no-repeat,
+    linear-gradient(var(--input), var(--input)) 50% 50% / 1px 36% no-repeat,
+    linear-gradient(var(--input), var(--input)) 75% 50% / 1px 36% no-repeat,
+    var(--muted);
+}
+
+/* The unlocked part: azure, turning to aqua at its front, which ends in a thin light edge. */
+.stream-bar [data-slot="progress-indicator"] {
+  border-right: 2px solid var(--card);
+  border-radius: calc(var(--radius) * 50);
+  background: linear-gradient(90deg, var(--chart-1) 55%, var(--chart-2));
+}
+
+.stream-bar-taken {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.stream-bar-taken [data-slot="progress-track"] {
+  background: transparent;
+}
+
+.stream-bar-taken [data-slot="progress-indicator"] {
+  border-radius: calc(var(--radius) * 50);
+  background: var(--chart-3);
+}
+
+/*
+ * While the stream runs, a slow light passes along the unlocked part, towards
+ * the receiver. A stream that ended keeps its colours and stands still; one
+ * that was stopped or emptied turns to still slate water.
+ */
+.stream-card[data-standing="running"] .stream-bar [data-slot="progress-indicator"] {
+  background:
+    linear-gradient(100deg, transparent 30%, color-mix(in oklab, var(--card) 42%, transparent) 50%, transparent 70%) 0 0 / 10rem 100% repeat-x,
+    linear-gradient(90deg, var(--chart-1) 55%, var(--chart-2));
+  animation: stream-flow 2.8s linear infinite;
+}
+
+.stream-card[data-standing="stopped"] .stream-bar [data-slot="progress-indicator"],
+.stream-card[data-standing="emptied"] .stream-bar [data-slot="progress-indicator"] {
+  background: var(--chart-5);
+}
+
+@keyframes stream-flow {
+  to {
+    background-position:
+      10rem 0,
+      0 0;
+  }
+}
+
+/* For a person who asks for less motion the light stands still, and the fill steps on with the clock without gliding. */
+@media (prefers-reduced-motion: reduce) {
+  .stream-card[data-standing="running"] .stream-bar [data-slot="progress-indicator"] {
+    animation: none;
+  }
+
+  .stream-bar [data-slot="progress-indicator"],
+  .stream-bar-taken [data-slot="progress-indicator"] {
+    transition: none;
+  }
+}
+
+/*
+ * A stream's amounts. In a narrow card each amount is one row, its name on
+ * the left. In a wide card they are tiles side by side; if long amounts do
+ * not fit one row, the last tile takes a row of its own. "Taken so far" and
+ * "Ready to take" carry the colour of their part of the channel.
+ */
+.stream-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0;
+}
+
+.stream-facts > div {
+  flex: 1 1 100%;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.125rem 1rem;
+}
+
+@container stream-card (min-width: 36rem) {
+  .stream-facts {
+    gap: 0.5rem;
+  }
+
+  .stream-facts > div {
+    flex: 1 1 0;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    justify-content: flex-start;
+    min-width: max-content;
+  }
+
+  /* A stopped stream has a fourth amount, what returned to the sender: two rows of two. */
+  .stream-facts:has(> :nth-child(4)) > div {
+    flex-basis: 34%;
+  }
+}
+
+.stream-facts [data-part] dt::before {
+  content: "";
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-right: 0.375rem;
+  border-radius: calc(var(--radius) * 0.15);
+  background: var(--chart-1);
+}
+
+.stream-facts [data-part="taken"] dt::before {
+  background: var(--chart-3);
+}
+
+/* In a stream that was stopped or emptied the waiting part is slate in the channel, so its mark is slate too. */
+.stream-card[data-standing="stopped"] .stream-facts [data-part="ready"] dt::before,
+.stream-card[data-standing="emptied"] .stream-facts [data-part="ready"] dt::before {
+  background: var(--chart-5);
+}
+
+/*
+ * The receiver's press, "Take what is ready": white with an azure edge and
+ * azure words, so it reads as a button beside the grey tiles over it. The
+ * page's one filled azure button stays the form's, or the wallet card's.
+ */
+.stream-page .stream-take [data-slot="button"] {
+  border-width: 1.5px;
+  background: var(--card);
+  color: var(--primary);
+}
+
+.stream-page .stream-take [data-slot="button"]:not(:focus-visible) {
+  border-color: var(--primary);
+}
+
+.stream-page .stream-take [data-slot="button"]:hover {
+  background: color-mix(in oklab, var(--primary) 7%, var(--card));
+}
+
+/*
+ * The example is the page's first sight: its counter and its channel are
+ * larger than those of a stream in a list.
+ */
+.stream-example .stream-counter-drawn {
+  font-size: clamp(2.75rem, 2rem + 3.2vw, 4rem);
+}
+
+@media (min-width: 36rem) {
+  .stream-example .stream-card-body {
+    gap: 1.25rem;
+  }
+}
+
+@container stream-card (min-width: 36rem) {
+  /* The example's two names are short, so its channel takes the room they leave. */
+  .stream-example .stream-channel {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .stream-example .stream-end {
+    max-width: 11rem;
+  }
+
+  .stream-example .stream-bar [data-slot="progress-track"],
+  .stream-example .stream-bar-taken [data-slot="progress-track"] {
+    height: 3rem;
+  }
+}
+
+/* The line for a stream that no longer runs. */
+.stream-note {
+  margin: 0;
+  padding-left: 0.875rem;
+  border-left: 3px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+/* ---- The wallet's streams ---- */
+
+.stream-list-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.stream-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* No streams yet: an empty channel, and the sentence that says what comes next. */
+.stream-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin: 0;
+  padding: 1.5rem;
+  border: 1px dashed var(--input);
+  border-radius: var(--radius);
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.stream-empty-channel {
+  display: block;
+  height: 2.5rem;
+  border: 1px dashed var(--input);
+  border-radius: calc(var(--radius) * 50);
+  background: color-mix(in oklab, var(--muted) 70%, transparent);
+}
+
+/* "Find a stream by its number", under the list: a tile of its own. */
+.stream-find {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: color-mix(in oklab, var(--card) 60%, transparent);
+}
+
+.stream-find-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: var(--display-weight);
+  line-height: 1.3;
+  letter-spacing: 0;
+  word-spacing: 0.06em;
+}
+
+/* A found stream is a whole card: the tile around the search steps back, so the card is not a box inside a box. */
+.stream-find[data-found="found"] {
+  padding: 0;
+  border-width: 0;
+  background: transparent;
+}
+
+/* ---- "How it works" ---- */
+
+.stream-how {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* Four steps, as many in a row as fit: one on a phone, two beside the controls, four over the whole width. Each numbers itself. */
+.stream-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: stream-step;
+}
+
+.stream-steps li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  gap: 0.25rem 0.875rem;
+  padding: 1rem 1.125rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: color-mix(in oklab, var(--card) 60%, transparent);
+  color: var(--card-foreground);
+  counter-increment: stream-step;
+}
+
+.stream-step-icon {
+  grid-row: span 2;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0.5625rem;
+  border-radius: calc(var(--radius) * 50);
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.stream-steps h3 {
+  margin: 0;
+  align-self: center;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: var(--display-weight);
+  line-height: 1.3;
+  letter-spacing: 0;
+  word-spacing: 0.06em;
+}
+
+.stream-steps h3::before {
+  content: counter(stream-step) ". ";
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.stream-steps p {
+  grid-column: 2;
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+/* ---- A phone ---- */
+
+@media (max-width: 36rem) {
+  .stream-shell {
+    padding: 1.25rem 1rem 3.5rem;
+  }
+
+  .stream-layout {
+    gap: 1.25rem;
+  }
+
+  /* The opening is tighter on a phone, so the whole example stream is on the first screen. */
+  .stream-opening {
+    gap: 0.5rem;
+  }
+
+  .stream-lead {
+    font-size: 0.9375rem;
+    line-height: 1.55;
+  }
+
+  .stream-panel {
+    --card-spacing: 1.125rem;
+  }
+
+  /* A card's name and its badges keep one row on a phone. */
+  .stream-card-head {
+    column-gap: 0.5rem;
+  }
+
+  .stream-panel-title {
+    font-size: 1.0625rem;
+  }
+}
